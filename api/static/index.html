@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant gestionnaire santé</title>
+<style>
+  :root { --bg:#0f172a; --card:#111827; --line:#1f2937; --txt:#e5e7eb; --mut:#94a3b8; --acc:#14b8a6; --warn:#f59e0b; --bad:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt); }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { margin:0; font-size: 18px; } header p { margin:4px 0 0; color: var(--mut); font-size: 13px; }
+  main { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px; }
+  section { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 14px; min-height: 70vh; display:flex; flex-direction:column; }
+  h2 { font-size: 14px; margin: 0 0 10px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; }
+  #log { flex:1; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 12px; border-radius:10px; max-width: 92%; white-space: pre-wrap; line-height:1.4; font-size:14px; }
+  .me { align-self:flex-end; background:#134e4a; } .bot { background:#1f2937; }
+  details { margin-top:6px; font-size:12px; color:var(--mut); } code { font-size:12px; color:#a7f3d0; }
+  form { display:flex; gap:8px; margin-top:10px; }
+  input { flex:1; background:#0b1220; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px; }
+  button { background:var(--acc); color:#042f2e; border:0; border-radius:8px; padding:10px 14px; font-weight:600; cursor:pointer; }
+  .ano { border-left:3px solid var(--warn); padding:6px 10px; margin:6px 0; background:#0b1220; border-radius:6px; font-size:13px; }
+  .ano.bloquante { border-color: var(--bad); }
+  .tag { font-size:11px; text-transform:uppercase; color:var(--mut); }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🩺 Assistant gestionnaire santé</h1>
+  <p>Questions en langage naturel sur le graphe Neo4j · contrôles de cohérence des bulletins · données synthétiques</p>
+</header>
+<main>
+  <section>
+    <h2>Poser une question</h2>
+    <div id="log"><div class="msg bot">Exemple : « Quels sont les 5 assurés qui ont le plus de remboursements en 2025 ? »</div></div>
+    <form id="f"><input id="q" placeholder="Votre question…" autocomplete="off"><button>Envoyer</button></form>
+  </section>
+  <section>
+    <h2>Bulletins en attente à vérifier</h2>
+    <div id="anos">Chargement…</div>
+  </section>
+</main>
+<script>
+const log = document.getElementById('log');
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function add(html, cls) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const q = document.getElementById('q').value.trim(); if (!q) return;
+  document.getElementById('q').value = '';
+  add(esc(q), 'me');
+  const wait = add('…', 'bot');
+  try {
+    const r = await fetch('/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question:q})}).then(r => r.json());
+    wait.innerHTML = esc(r.reponse) + `<details><summary>Requête Cypher (${r.essais} essai(s), ${r.duree_s}s)</summary><code>${esc(r.cypher)}</code></details>`;
+  } catch (err) { wait.textContent = 'Erreur : ' + err; }
+};
+
+fetch('/anomalies').then(r => r.json()).then(d => {
+  document.getElementById('anos').innerHTML = d.bulletins.map(b =>
+    `<div><b>${esc(b.bulletin)}</b>${b.anomalies.map(a => `<div class="ano ${a.gravite === 'bloquante' ? 'bloquante' : ''}"><span class="tag">${esc(a.type)} · ${esc(a.gravite)}</span><br>${esc(a.message)}</div>`).join('')}</div>`
+  ).join('') || 'Aucune anomalie.';
+}).catch(() => document.getElementById('anos').textContent = 'API indisponible.');
+</script>
+</body>
+</html>
