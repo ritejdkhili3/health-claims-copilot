@@ -1,0 +1,20 @@
+[
+  {"difficulte": "facile", "question": "Combien y a-t-il d'assurés ?",
+   "reference": "MATCH (a:Assure) RETURN count(a) AS nb"},
+  {"difficulte": "facile", "question": "Combien de bulletins ont été rejetés ?",
+   "reference": "MATCH (b:Bulletin {etat: 'rejeté'}) RETURN count(b) AS nb"},
+  {"difficulte": "facile", "question": "Quelles sont les différentes spécialités des médecins ?",
+   "reference": "MATCH (m:Medecin) RETURN DISTINCT m.specialite AS specialite"},
+  {"difficulte": "moyen", "question": "Quel est le montant total remboursé pour les bulletins payés en 2026 ?",
+   "reference": "MATCH (b:Bulletin) WHERE b.etat = 'payé' AND b.date.year = 2026 RETURN round(sum(b.rembourse), 2) AS total"},
+  {"difficulte": "moyen", "question": "Combien d'assurées femmes ont plus de 60 ans ?",
+   "reference": "MATCH (a:Assure) WHERE a.sexe = 'F' AND a.age > 60 RETURN count(a) AS nb"},
+  {"difficulte": "moyen", "question": "Quel médicament apparaît dans le plus grand nombre de bulletins ?",
+   "reference": "MATCH (:Bulletin)-[:CONTIENT]->(p:Produit) RETURN p.nom AS medicament, count(*) AS nb ORDER BY nb DESC LIMIT 1"},
+  {"difficulte": "difficile", "question": "Quel est le montant moyen remboursé par bulletin pour chaque formule de contrat ?",
+   "reference": "MATCH (b:Bulletin)-[:CONCERNE]->(:Assure)-[:SOUSCRIT]->(c:Contrat) RETURN c.formule AS formule, round(avg(b.rembourse), 2) AS moyenne ORDER BY formule"},
+  {"difficulte": "difficile", "question": "Quels médecins ont prescrit de l'isotrétinoïne ?",
+   "reference": "MATCH (m:Medecin)<-[:PRESCRIT_PAR]-(:Bulletin)-[:CONTIENT]->(p:Produit) WHERE toLower(p.dci) CONTAINS 'isotrétinoïne' RETURN DISTINCT m.nom AS medecin, m.specialite AS specialite"},
+  {"difficulte": "difficile", "question": "Quels bulletins contiennent deux médicaments qui interagissent entre eux ?",
+   "reference": "MATCH (b:Bulletin)-[:CONTIENT]->(p1:Produit)-[:INTERAGIT_AVEC]-(p2:Produit)<-[:CONTIENT]-(b) WHERE p1.id < p2.id RETURN b.id AS bulletin, p1.nom AS medicament_1, p2.nom AS medicament_2"}
+]
