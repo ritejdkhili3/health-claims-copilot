@@ -1,0 +1,16 @@
+[
+  {"question": "Combien de bulletins sont en attente ?",
+   "cypher": "MATCH (b:Bulletin) WHERE b.etat = 'en_attente' RETURN count(b) AS nb"},
+  {"question": "Quel est le montant total remboursé en 2025 ?",
+   "cypher": "MATCH (b:Bulletin) WHERE b.date.year = 2025 AND b.etat = 'payé' RETURN round(sum(b.rembourse), 2) AS total"},
+  {"question": "Quels sont les 5 assurés qui ont le plus de remboursements ?",
+   "cypher": "MATCH (b:Bulletin)-[:CONCERNE]->(a:Assure) WHERE b.etat = 'payé' RETURN a.id AS assure, round(sum(b.rembourse), 2) AS total ORDER BY total DESC LIMIT 5"},
+  {"question": "Quels médicaments ont été prescrits à l'assuré A010 ?",
+   "cypher": "MATCH (:Assure {id: 'A010'})<-[:CONCERNE]-(b:Bulletin)-[:CONTIENT]->(p:Produit) RETURN DISTINCT p.nom AS medicament"},
+  {"question": "Combien de bulletins par spécialité de médecin ?",
+   "cypher": "MATCH (b:Bulletin)-[:PRESCRIT_PAR]->(m:Medecin) RETURN m.specialite AS specialite, count(b) AS nb ORDER BY nb DESC"},
+  {"question": "Quels médicaments interagissent avec la warfarine ?",
+   "cypher": "MATCH (p:Produit)-[i:INTERAGIT_AVEC]-(autre:Produit) WHERE toLower(p.dci) CONTAINS 'warfarine' RETURN autre.nom AS medicament, i.gravite AS gravite, i.risque AS risque"},
+  {"question": "Combien d'assurés ont souscrit la formule Premium ?",
+   "cypher": "MATCH (a:Assure)-[:SOUSCRIT]->(c:Contrat {formule: 'Premium'}) RETURN count(a) AS nb"}
+]
